@@ -779,4 +779,8 @@
     <string name="metadata_enable_tag">Write this tag</string>
     <string name="use_downloaded_package">Use downloaded version</string>
     <string name="use_downloaded_package_summary">By default the newer of the bundled and downloaded versions is used</string>
+    <string name="download_in_background">Background</string>
+    <string name="package_downloading_in_background">Downloading %1$s in background</string>
+    <string name="package_downloading_progress">Downloading… %1$d%%</string>
+    <string name="package_download_ready_to_install">Download complete. Tap to install.</string>
 </resources>
