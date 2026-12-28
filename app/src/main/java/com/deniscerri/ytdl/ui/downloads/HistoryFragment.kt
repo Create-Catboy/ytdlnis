@@ -577,8 +577,9 @@ class HistoryFragment : Fragment(), HistoryPaginatedAdapter.OnItemClickListener{
                     true
                 }
                 R.id.delete_results -> {
+                    val ctx = context ?: return false
                     val deleteFile = booleanArrayOf(false)
-                    val deleteDialog = MaterialAlertDialogBuilder(fragmentContext!!)
+                    val deleteDialog = MaterialAlertDialogBuilder(ctx)
                     deleteDialog.setTitle(getString(R.string.you_are_going_to_delete_multiple_items))
                     deleteDialog.setMultiChoiceItems(
                         arrayOf(getString(R.string.delete_files_too)),
@@ -588,7 +589,6 @@ class HistoryFragment : Fragment(), HistoryPaginatedAdapter.OnItemClickListener{
                     deleteDialog.setPositiveButton(getString(R.string.ok)) { _: DialogInterface?, _: Int ->
                         lifecycleScope.launch {
                             val selectedObjects = getSelectedIDs()
-                            historyAdapter.clearCheckedItems()
                             historyViewModel.deleteAllWithIDs(selectedObjects, deleteFile[0])
                             actionMode?.finish()
                         }
@@ -701,7 +701,7 @@ class HistoryFragment : Fragment(), HistoryPaginatedAdapter.OnItemClickListener{
             }
 
             override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
-                val itemID = viewHolder.itemView.tag.toString().toLong()
+                val itemID = viewHolder.itemView.tag?.toString()?.toLongOrNull() ?: return
                 val position = viewHolder.bindingAdapterPosition
                 when (direction) {
                     ItemTouchHelper.LEFT -> {
@@ -709,17 +709,19 @@ class HistoryFragment : Fragment(), HistoryPaginatedAdapter.OnItemClickListener{
                             val deletedItem = withContext(Dispatchers.IO) {
                                 historyViewModel.getByID(itemID)
                             }
-                            historyAdapter.notifyItemChanged(position)
+                            if (position != RecyclerView.NO_POSITION) {
+                                historyAdapter.notifyItemChanged(position)
+                            }
+                            val hostActivity = activity ?: return@launch
+                            if (!isAdded) return@launch
 
                             deletedItem?.apply {
-                                UiUtil.showRemoveHistoryItemDialog(deletedItem, requireActivity(),
+                                UiUtil.showRemoveHistoryItemDialog(deletedItem, hostActivity,
                                     delete = { item, deleteFile ->
                                         lifecycleScope.launch {
-                                            withContext(Dispatchers.IO){
-                                                historyViewModel.delete(item, deleteFile)
-                                            }
+                                            historyViewModel.delete(item, deleteFile)
 
-                                            if (!deleteFile){
+                                            if (!deleteFile && isAdded) {
                                                 Snackbar.make(recyclerView, getString(R.string.you_are_going_to_delete) + ": " + deletedItem.title, Snackbar.LENGTH_INDEFINITE)
                                                     .setAction(getString(R.string.undo)) {
                                                         historyViewModel.insert(deletedItem)
@@ -736,7 +738,10 @@ class HistoryFragment : Fragment(), HistoryPaginatedAdapter.OnItemClickListener{
                             val item = withContext(Dispatchers.IO) {
                                 historyViewModel.getByID(itemID)
                             }
-                            historyAdapter.notifyItemChanged(position)
+                            if (position != RecyclerView.NO_POSITION) {
+                                historyAdapter.notifyItemChanged(position)
+                            }
+                            if (!isAdded) return@launch
 
                             item?.apply {
                                 downloadCardViewModel.setResultItem(downloadViewModel.createResultItemFromHistory(item))
