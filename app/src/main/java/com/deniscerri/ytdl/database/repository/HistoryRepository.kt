@@ -9,7 +9,6 @@ import com.deniscerri.ytdl.database.models.HistoryItem
 import com.deniscerri.ytdl.database.viewmodel.HistoryViewModel
 import com.deniscerri.ytdl.util.FileUtil
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.collectLatest
 import java.io.File
 
 class HistoryRepository(private val historyDao: HistoryDao) {
@@ -168,13 +167,12 @@ class HistoryRepository(private val historyDao: HistoryDao) {
         historyDao.update(item)
     }
 
-    suspend fun clearDeletedHistory(){
-        items.collectLatest {
-            it.forEach { item ->
-                if (item.downloadPath.all { path -> !FileUtil.exists(path) }){
-                    historyDao.delete(item.id)
-                }
-            }
+    suspend fun clearDeletedHistory() {
+        val idsToDelete = getAll()
+            .filter { item -> item.downloadPath.all { path -> !FileUtil.exists(path) } }
+            .map { it.id }
+        idsToDelete.chunked(100).forEach { chunk ->
+            historyDao.deleteAllByIDs(chunk)
         }
     }
 
